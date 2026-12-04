@@ -2,7 +2,7 @@
 {
 const LOTUS=f=>`<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 4C30 14 30 26 24 36C18 26 18 14 24 4ZM24 36C14 34 6 26 4 14C14 16 22 24 24 36ZM24 36C34 34 42 26 44 14C34 16 26 24 24 36Z" fill="${f}" stroke="#1F1B18" stroke-width="2"/></svg>`;
 const view=document.getElementById('view');
-let S={phase:'welcome',count:2,names:['','','',''],avs:[0,1,2,3]};
+let S={phase:'welcome',count:2,names:['','','',''],avs:[0,1,2,3],quick:true};
 let cont=null,pickCb=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,19 +20,29 @@ function newGame(){
   const deck=[];Object.keys(RES_COUNTS).forEach(m=>{for(let i=0;i<RES_COUNTS[m];i++)deck.push({t:'r',m});});
   Object.keys(SPECIALS).forEach(id=>deck.push({t:'s',id}));shuffle(deck);
   const players=names.map((nm,i)=>({name:nm,color:PCOL[i],av:S.avs[i],hand:[],crafts:[cd.pop()],done:[],coins:0,gi:0,faded:[],seen:0,news:[]}));
-  S={phase:'handoff',count:S.count,names:S.names,avs:S.avs,players,cur:0,turn:0,craftDeck:cd,deck,disc:{A:[],B:[]},log:[],lastRound:false,modal:null,pool:null};
+  S={phase:'handoff',count:S.count,names:S.names,avs:S.avs,quick:S.quick,players,cur:0,turn:0,craftDeck:cd,deck,disc:{A:[],B:[]},log:[],lastRound:false,modal:null,pool:null};
   log('The game begins. Everyone secretly drew one craft card.');render();
 }
 function beginTurn(){S.phase='turn';cur().seen=S.log.length;S.news=cur().news||[];cur().news=[];checkComplete(render);}
 function afterAction(){
   S.modal=null;
   checkComplete(()=>{
-    if(S.deck.length===0&&!S.lastRound){S.lastRound=true;log('The resource deck is empty. Final round!');}
-    const nx=(S.cur+1)%S.players.length;S.turn++;
-    if(S.lastRound&&nx===0){endGame();return;}
-    S._next=nx;S.done=true;render();
+    const p=cur(),goal=target();
+    const go=()=>{
+      if(S.deck.length===0&&!S.lastRound){S.lastRound=true;log('The resource deck is empty. Final round!');}
+      const nx=(S.cur+1)%S.players.length;S.turn++;
+      if(S.lastRound&&nx===(S.ender!=null?S.ender:0)){endGame();return;}
+      S._next=nx;S.done=true;render();
+    };
+    if(!S.lastRound&&p.done.length>=goal){
+      S.lastRound=true;S.ender=S.cur;log(p.name+' mastered '+goal+' crafts. Last round!');
+      S.players.forEach(o=>{if(o!==p)o.news.push(p.name+' mastered '+goal+' crafts. This is your last turn');});
+      S.modal={type:'final'};cont=go;render();return;
+    }
+    go();
   });
 }
+const target=()=>S.players.length===2?3:2;
 function passOn(){S.cur=S._next;S.modal=null;S.gain=null;S.done=false;S.news=[];S.phase='handoff';render();}
 function checkComplete(done){
   const p=cur();
@@ -49,20 +59,41 @@ function checkComplete(done){
 }
 /* actions */
 function actDraw(){Sound.play('draw');S.pool=[];drawStep();}
+/* draw helper.
+   1) of the two cards you draw, at least one is a material your crafts still need (if any are left in the deck)
+   2) pity: after 2 turns without gaining a useful material, that helpful card comes from the craft you're closest to finishing */
+function missing(p,onlyClosest){
+  const have=countBy(p.hand),out={};let crafts=p.crafts;
+  if(onlyClosest&&crafts.length>1){const left=k=>Object.keys(CRAFTS[k].need).reduce((s,m)=>s+Math.max(0,CRAFTS[k].need[m]-(have[m]||0)),0);crafts=[crafts.slice().sort((a,b)=>left(a)-left(b))[0]];}
+  for(const k of crafts)for(const m in CRAFTS[k].need){const n=CRAFTS[k].need[m]-(have[m]||0);if(n>0)out[m]=1;}
+  return out;
+}
+function nudgeDeck(){
+  if(!S.quick||!S.deck.length||S.deck[S.deck.length-1].t!=='r')return;
+  const p=cur(),slot=S.pool.length,anyUseful=S.pool.some(m=>missing(p)[m]);
+  if(slot===0&&!(p.dry>=2))return;          // first card stays random unless the pity rule is on
+  if(slot===1&&anyUseful)return;           // already have a useful one
+  let want=missing(p,p.dry>=2);if(!Object.keys(want).length)want=missing(p);
+  if(!Object.keys(want).length)return;
+  const cand=[];S.deck.forEach((c,i)=>{if(c.t==='r'&&want[c.m])cand.push(i);});
+  if(!cand.length)return;
+  const j=cand[Math.floor(Math.random()*cand.length)],t=S.deck.length-1;[S.deck[j],S.deck[t]]=[S.deck[t],S.deck[j]];
+}
+function noteGain(p,m){const useful=m&&missing(p)[m];p.dry=useful?0:(p.dry||0)+1;}
 function drawStep(){
-  while(S.pool.length<2&&S.deck.length){const c=S.deck.pop();if(c.t==='s'){showSpecial(c.id,drawStep);return;}S.pool.push(c.m);}
+  while(S.pool.length<2&&S.deck.length){nudgeDeck();const c=S.deck.pop();if(c.t==='s'){showSpecial(c.id,drawStep);return;}S.pool.push(c.m);}
   if(S.pool.length===2){S.modal={type:'keep',kept:null,sel:null};render();return;}
-  if(S.pool.length===1){cur().hand.push(S.pool[0]);S.gain={m:S.pool[0]};log(cur().name+' kept the last resource card.');}
+  if(S.pool.length===1){noteGain(cur(),S.pool[0]);cur().hand.push(S.pool[0]);S.gain={m:S.pool[0]};log(cur().name+' kept the last resource card.');}
   S.pool=null;afterAction();
 }
 function keepResolve(keepIdx,pile){
   const p=cur(),kept=S.pool[keepIdx],other=S.pool[1-keepIdx];
-  Sound.play('discard');p.hand.push(kept);S.disc[pile].push(other);S.gain={m:kept,pile};
+  Sound.play('discard');noteGain(p,kept);p.hand.push(kept);S.disc[pile].push(other);S.gain={m:kept,pile};
   log(p.name+' kept a card and discarded '+MATS[other].n+' to pile '+pile+'.');
   S.pool=null;afterAction();
 }
-function actTake(pile){Sound.play('draw');const m=S.disc[pile].pop();cur().hand.push(m);S.gain={m};log(cur().name+' took '+MATS[m].n+' from pile '+pile+'.');afterAction();}
-function actCraft(){Sound.play('draw');cur().crafts.push(S.craftDeck.pop());S.gain={craft:true};log(cur().name+' drew another craft card.');afterAction();}
+function actTake(pile){Sound.play('draw');const m=S.disc[pile].pop();noteGain(cur(),m);cur().hand.push(m);S.gain={m};log(cur().name+' took '+MATS[m].n+' from pile '+pile+'.');afterAction();}
+function actCraft(){Sound.play('draw');noteGain(cur(),null);cur().crafts.push(S.craftDeck.pop());S.gain={craft:true};log(cur().name+' drew another craft card.');afterAction();}
 /* specials */
 function showSpecial(id,after){Sound.play(SPECIALS[id].kind==='h'?'helper':'disrupt');S.modal={type:'special',id};cont=()=>resolveSpecial(id,after);render();}
 function blocked(pl,id){if(pl.gi>0){pl.gi--;if(pl!==cur())(pl.news||(pl.news=[])).push('your GI Tag blocked '+SPECIALS[id].name);log(pl.name+'’s GI Tag blocked '+SPECIALS[id].name+'.');return true;}return false;}
@@ -184,15 +215,17 @@ function endView(){
   const rows=r.map(p=>{const w=p.coins===t.coins&&p.done.length===t.done.length;return `<tr${w?' class="win"':''}><td>${esc(p.name)}${w?' · winner':''}</td><td class="n">${p.coins}</td><td>${p.done.map(k=>CRAFTS[k].name).join(', ')||'None'}</td><td>${p.faded.map(k=>CRAFTS[k].name).join(', ')||'None'}</td></tr>`;}).join('');
   return `<div class="toran"><img src="assets/toran-small.svg" alt=""></div><div class="setup" style="text-align:left">
    <span class="eyebrow">The season is over</span><h1 style="font:400 48px/1 var(--display)">${esc(t.name)} wins</h1>
+   <div class="endfaces">${r.map(p=>{const w=p.coins===t.coins&&p.done.length===t.done.length,av=AVATARS[p.av];return `<figure class="${w?'win':''}">${av?`<img src="assets/avatars/${av.id}-${w?'happy':'sad'}.webp" alt="${esc(p.name)}, ${w?'smiling':'sad'}">`:''}<figcaption><b>${esc(p.name)}</b><span>${p.coins} coins</span></figcaption></figure>`;}).join('')}</div>
    <p class="muted">${t.coins} coins · ${t.done.length} craft${t.done.length===1?'':'s'} completed</p>
    <div class="panel" style="overflow-x:auto"><table class="score"><thead><tr><th>Player</th><th>Coins</th><th>Made</th><th>Faded</th></tr></thead><tbody>${rows}</tbody></table></div>
-   <p class="muted" style="font-size:14px">Each faded craft cost ${FADE} coins.</p>
+   <p class="muted" style="font-size:14px">Unfinished crafts faded away. Each faded craft cost ${FADE} coins.</p>
    <button class="btn wide" data-a="again" style="margin-top:auto">Play again</button></div>`;
 }
 function modalView(){
   const m=S.modal;if(!m)return'';let b='';
-  if(m.type==='rules')b=`<h2>How to play</h2><ol class="rules"><li>Everyone secretly holds a craft card listing the materials it needs.</li><li>On your turn make one move: drag the resource deck to your hand (draw 2, keep 1, discard 1), drag the top of pile A or B to your hand, or drag the craft deck to your crafts (hold up to 3). Tapping works too.</li><li>Special cards hide in the resource deck and act the moment they’re drawn.</li><li>Gather every material on a craft card to complete it and earn its coins.</li><li>When the resource deck runs out, finish the round. Unfinished crafts fade and cost ${FADE} coins each. Most coins wins.</li></ol><button class="btn wide" data-a="close">Got it</button>`;
+  if(m.type==='rules')b=`<h2>How to play</h2><ol class="rules"><li>Everyone secretly holds a craft card listing the materials it needs.</li><li>On your turn make one move: drag the resource deck to your hand (draw 2, keep 1, discard 1), drag the top of pile A or B to your hand, or drag the craft deck to your crafts (hold up to 3). Tapping works too.</li><li>Special cards hide in the resource deck and act the moment they’re drawn.</li><li>Gather every material on a craft card to complete it and earn its coins.</li><li>The first to complete 3 crafts (2 crafts with 3–4 players) starts the last round: everyone else gets one more turn. If the resource deck runs out first, finish the round.</li><li>Then unfinished crafts fade and cost ${FADE} coins each. Most coins wins.</li></ol><button class="btn wide" data-a="close">Got it</button>`;
   else if(m.type==='avatar'){const i=m.i;b=`<h2>Choose your kārigar</h2><p class="muted" style="text-align:center">${esc(S.names[i]||'Player '+(i+1))} plays as…</p><div class="avgrid">${AVATARS.map((a,v)=>{const who=S.avs.indexOf(v),mine=who===i,taken=who>-1&&who<S.count&&!mine;return `<button class="avopt${mine?' on':''}" data-a="setAv" data-v="${v}" aria-pressed="${mine}"><img src="assets/avatars/${a.id}.webp" alt=""><b>${a.n}</b>${taken?`<small>Swap with ${esc(S.names[who]||'Player '+(who+1))}</small>`:''}</button>`;}).join('')}</div><button class="btn ghost wide" data-a="close">Done</button>`;}
+  else if(m.type==='final'){const p=cur(),av=AVATARS[p.av];b=`<span class="eyebrow">A master kārigar</span>${av?`<img class="face big" src="assets/avatars/${av.id}-happy.webp" alt="">`:''}<h2>${esc(p.name)} has mastered ${target()} crafts!</h2><p class="muted" style="text-align:center">Everyone else gets one last turn. Any craft still unfinished after that will fade away.</p><button class="btn wide" data-a="spOk">Begin the last round</button>`;}
   else if(m.type==='confirmNew')b=`<h2>Start a new game?</h2><p class="muted" style="text-align:center">This ends the current game.</p><div style="display:flex;gap:8px;width:100%"><button class="btn ghost" style="flex:1" data-a="close">Keep playing</button><button class="btn" style="flex:1" data-a="again">New game</button></div>`;
   else if(m.type==='keep'){
     const kept=m.kept;
@@ -214,8 +247,9 @@ function modalView(){
   } else if(m.type==='reveal'){
     const c=CRAFTS[m.craft];
     const tabs=INFO.map((x,i)=>`<button type="button" class="tab" role="tab" data-a="tab" data-i="${i}" aria-selected="${m.tab===i}">${x}</button>`).join('');
-    b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg?v=3)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><img src="assets/coins.webp" alt="" style="width:30px;height:30px">+${c.coins} coins</span>
-     <div class="info"><div class="tabs" role="tablist">${tabs}</div><p style="font-size:15px">${(CRAFTINFO[m.craft]||[])[m.tab]||''}</p></div><button class="btn wide" data-a="revealOk">Continue</button>`;
+    const full=[];for(const x in c.need)for(let n=0;n<c.need[x];n++)full.push(x);const me=cur(),av=AVATARS[me.av];
+    b=`<span class="eyebrow">Craft complete</span><div class="donecard">${craftCard(m.craft,full)}</div><p class="muted" style="text-align:center">${esc(me.name)} is now a kārigar of ${c.region}</p><div class="donerow"><span class="coinpill"><img src="assets/coins.webp" alt="">+${c.coins} coins</span>${av?`<img class="face" src="assets/avatars/${av.id}-happy.webp" alt="${esc(me.name)}, smiling">`:''}</div>
+     <article class="info excerpt" aria-label="About ${c.name}">${INFO.map((h,i)=>`<section><h4>${h}</h4><p>${(CRAFTINFO[m.craft]||[])[i]||''}</p></section>`).join('')}</article><button class="btn wide" data-a="revealOk">Continue</button>`;
   }
   const peekable=m.type==='keep'||m.type==='pick';
   if(peekable&&S.peek){const t=m.type==='keep'?'Keep one, discard one':(m.title||'Make your choice');
@@ -304,7 +338,7 @@ view.addEventListener('click',e=>{
     case'pickAv':S.modal={type:'avatar',i:+b.dataset.i};render();break;
     case'setAv':{const i=S.modal.i,v=+b.dataset.v,j=S.avs.indexOf(v);if(j>-1&&j!==i)S.avs[j]=S.avs[i];S.avs[i]=v;S.modal=null;render();break;}
     case'close':S.modal=S.modal&&S.modal.prev||null;render();break;
-    case'again':S={phase:'setup',count:S.count,names:S.names,avs:S.avs};render();break;
+    case'again':S={phase:'setup',count:S.count,names:S.names,avs:S.avs,quick:S.quick};render();break;
     case'spOk':case'revealOk':{S.modal=null;const f=cont;cont=null;f?f():render();break;}
     case'tab':S.modal.tab=+b.dataset.i;render();break;
     case'kpile':{const m=S.modal;if(!m||m.type!=='keep')break;if(m.kept!=null)keepResolve(m.kept,b.dataset.p);else if(m.sel!=null)keepResolve(m.sel,b.dataset.p);break;}
