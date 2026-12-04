@@ -64,7 +64,7 @@ function keepResolve(keepIdx,pile){
 function actTake(pile){Sound.play('draw');const m=S.disc[pile].pop();cur().hand.push(m);S.gain={m};log(cur().name+' took '+MATS[m].n+' from pile '+pile+'.');afterAction();}
 function actCraft(){Sound.play('draw');cur().crafts.push(S.craftDeck.pop());S.gain={craft:true};log(cur().name+' drew another craft card.');afterAction();}
 /* specials */
-function showSpecial(id,after){if(SPECIALS[id].kind==='h')Sound.play('helper');S.modal={type:'special',id};cont=()=>resolveSpecial(id,after);render();}
+function showSpecial(id,after){Sound.play(SPECIALS[id].kind==='h'?'helper':'disrupt');S.modal={type:'special',id};cont=()=>resolveSpecial(id,after);render();}
 function blocked(pl,id){if(pl.gi>0){pl.gi--;if(pl!==cur())(pl.news||(pl.news=[])).push('your GI Tag blocked '+SPECIALS[id].name);log(pl.name+'’s GI Tag blocked '+SPECIALS[id].name+'.');return true;}return false;}
 function pick(o,fn){S.modal={type:'pick',title:o.title,lead:o.lead,items:o.items,count:o.count,sel:[]};pickCb=fn;render();}
 function resolveSpecial(id,after){
@@ -117,7 +117,7 @@ function craftCard(k,hand,isNew){
   const c=CRAFTS[k],have=countBy(hand);
   const pills=Object.keys(c.need).map(m=>{const h=Math.min(have[m]||0,c.need[m]);return `<span class="pill${h>=c.need[m]?' ok':''}" style="--c:${MATS[m].c}"><i></i>${MATS[m].n} ${h}/${c.need[m]}</span>`;}).join('');
   const size=c.name.length>15?'s':c.name.length>12?'m':'';
-  return `<article class="cc${isNew?' new':''}" style="--panel:${c.panel}" aria-label="${c.name} craft card"><div class="in"><div class="mot" style="background-image:url(assets/crafts/${k}-motif.png)"></div><h3 class="${size}">${c.name}</h3><p>${c.region} · ${c.coins} coins</p><div class="img" style="background-image:url(assets/crafts/${k}.jpg)"><div class="pills">${pills}</div></div></div></article>`;
+  return `<article class="cc${isNew?' new':''}" style="--panel:${c.panel}" aria-label="${c.name} craft card"><div class="in"><div class="mot" style="background-image:url(assets/crafts/${k}-motif.png?v=2)"></div><h3 class="${size}">${c.name}</h3><p>${c.region} · ${c.coins} coins</p><div class="img" style="background-image:url(assets/crafts/${k}.jpg?v=3)"><div class="pills">${pills}</div></div></div></article>`;
 }
 const resCard=(m,n,extra='')=>`<div class="rc ${extra}" style="--c:${MATS[m].c}"><i style="background-image:url(assets/resources/${m}.jpg)"></i><span>${MATS[m].n}<small>Resource</small></span>${n>1?`<em>×${n}</em>`:''}</div>`;
 const soundBtn=()=>`<button class="iconbtn" data-a="sound" aria-label="${Sound.on?'Turn sound off':'Turn sound on'}" aria-pressed="${Sound.on}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Sound.on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg></button>`;
@@ -196,7 +196,7 @@ function modalView(){
      <div class="zones"><div class="zone" data-drop="khand" style="min-height:72px">${kept==null?'Your hand · keep one here':'Kept in your hand ✓'}</div></div>`;
   } else if(m.type==='special'){
     const sp=SPECIALS[m.id],d=sp.kind==='d',c=d?'#8E2333':'#5E6B2E',t=d?'#F6D9DE':'#E3E8CF';
-    b=`<span class="eyebrow" style="color:${c}">${d?'You drew a disruption':'A helping hand'}</span><article class="spcard" style="--c:${c};--t:${t}"><div class="k"><span>${d?'DISRUPTION':'HELPER'}</span><span>NOW</span></div><div class="art">Illustration: ${sp.art}</div><div class="bd"><h3>${sp.name}</h3><p style="font-weight:600">${sp.eff}</p><p class="fact"><b style="display:block;font-size:10px;letter-spacing:.12em;color:#5A4E44">REAL FACT</b>Coming soon: a verified fact about artisan life.</p></div></article><button class="btn wide" data-a="spOk">${m.id==='gi'?'Keep the GI Tag':'Resolve it'}</button>`;
+    b=`<span class="eyebrow" style="color:${c}">${d?'You drew a disruption':'A helping hand'}</span><article class="spcard" style="--c:${c};--t:${t}"><div class="k"><span>${d?'DISRUPTION':'HELPER'}</span><span>NOW</span></div><div class="art" style="background-image:url(assets/special/${m.id}.jpg?v=1)" role="img" aria-label="Illustration: ${sp.art}"></div><div class="bd"><h3>${sp.name}</h3><p style="font-weight:600">${sp.eff}</p><p class="fact"><b style="display:block;font-size:10px;letter-spacing:.12em;color:#5A4E44">REAL FACT</b>${sp.fact}</p></div></article><button class="btn wide" data-a="spOk">${m.id==='gi'?'Keep the GI Tag':'Resolve it'}</button>`;
   } else if(m.type==='pick'){
     const asCards=m.items.every(x=>x.m);
     const it=m.items.map((x,i)=>asCards
@@ -206,14 +206,21 @@ function modalView(){
   } else if(m.type==='reveal'){
     const c=CRAFTS[m.craft];
     const tabs=INFO.map((x,i)=>`<button type="button" class="tab" role="tab" data-a="tab" data-i="${i}" aria-selected="${m.tab===i}">${x}</button>`).join('');
-    b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><span class="coin" style="background:var(--mustard);color:var(--dark)">+${c.coins}</span>coins</span>
+    b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg?v=3)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><span class="coin" style="background:var(--mustard);color:var(--dark)">+${c.coins}</span>coins</span>
      <div class="info"><div class="tabs" role="tablist">${tabs}</div><p style="font-size:15px">Research for “${INFO[m.tab].toLowerCase()}” goes here once it’s verified.</p></div><button class="btn wide" data-a="revealOk">Continue</button>`;
   }
-  return `<div class="scrim"${m.type==='keep'?' style="background:rgba(74,16,28,.3)"':''}><div class="sheet" role="dialog" aria-modal="true"><span class="grab"></span>${b}</div></div>`;
+  const peekable=m.type==='keep'||m.type==='pick';
+  if(peekable&&S.peek){const t=m.type==='keep'?'Keep one, discard one':(m.title||'Make your choice');
+    return `<button class="peekbar" data-a="unpeek" aria-label="${t}. Tap to open and choose"><span class="grab"></span><b>${t}</b><small>Tap or swipe up to choose</small></button>`;}
+  const top=peekable?`<button class="grabzone" data-a="peek" aria-label="Slide down to see your hand and crafts"><span class="grab"></span><small>↓ Slide down to see your hand &amp; crafts</small></button>`:'<span class="grab"></span>';
+  return `<div class="scrim"${m.type==='keep'?' style="background:rgba(74,16,28,.3)"':''}><div class="sheet" role="dialog" aria-modal="true">${top}${b}</div></div>`;
 }
 function render(){
   const main=S.phase==='setup'?setupView():S.phase==='handoff'?handoffView():S.phase==='end'?endView():turnView();
+  if(!S.modal)S.peek=false;
   view.innerHTML=main+modalView();
+  view.classList.toggle('peeking',!!(S.modal&&S.peek));
+  if(S.modal&&S.peek){const h=document.getElementById('hint');if(h)h.textContent='Just looking — finish your choice in the bar below';}
 }
 /* drag and tap */
 function allowed(src){
@@ -266,6 +273,11 @@ function endDrag(cancel){
 }
 window.addEventListener('pointerup',()=>endDrag(false));
 window.addEventListener('pointercancel',()=>endDrag(true));
+/* swipe the choice sheet down to peek at your cards, and back up */
+let SW=null;
+view.addEventListener('pointerdown',e=>{const z=e.target.closest('.grabzone,.sheet h2,.peekbar');if(z)SW={y:e.clientY,up:!!e.target.closest('.peekbar')};},true);
+window.addEventListener('pointerup',e=>{if(!SW)return;const dy=e.clientY-SW.y,up=SW.up;SW=null;
+  if(!up&&dy>45&&S.modal&&!S.peek){S.peek=true;render();}else if(up&&dy<-30&&S.peek){S.peek=false;render();}});
 /* clicks */
 view.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a;
@@ -278,6 +290,8 @@ view.addEventListener('click',e=>{
     case'passOn':passOn();break;
     case'rules':S.modal={type:'rules',prev:S.modal};render();break;
     case'askNew':S.modal={type:'confirmNew'};render();break;
+    case'peek':S.peek=true;render();break;
+    case'unpeek':S.peek=false;render();break;
     case'close':S.modal=S.modal&&S.modal.prev||null;render();break;
     case'again':S={phase:'setup',count:S.count,names:S.names};render();break;
     case'spOk':case'revealOk':{S.modal=null;const f=cont;cont=null;f?f():render();break;}
@@ -290,6 +304,15 @@ view.addEventListener('click',e=>{
 view.addEventListener('input',e=>{if(e.target.dataset.name!=null)S.names[+e.target.dataset.name]=e.target.value;});
 render();
 /* scale the phone frame to fit laptop/desktop screens (no effect on phones) */
-const fitFrame=()=>{const s=Math.min(1,(innerHeight-40)/868,(innerWidth-40)/414);document.documentElement.style.setProperty('--fit',s.toFixed(3));};
+const fitFrame=()=>{const r=document.documentElement,s=Math.min(1,(innerHeight-40)/868,(innerWidth-40)/414);r.style.setProperty('--fit',s.toFixed(3));
+  /* tablet: a touch screen at least 700px on its short side, e.g. iPad. Scale the game up so cards and text are bigger,
+     while giving the layout a little more room than a phone (about 580 x 760 points). */
+  const tab=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)>=700;
+  r.classList.toggle('tablet',tab);
+  if(tab){const land=innerWidth>innerHeight,z=Math.max(1,Math.min(1.6,land?innerHeight/740:Math.min(innerWidth/580,innerHeight/760)));r.style.setProperty('--tz',z.toFixed(3));
+    /* landscape: keep the game as a centred column so the layout isn't stretched sideways */
+    r.style.setProperty('--aw',(land?Math.min(innerWidth/z,640):innerWidth/z).toFixed(1)+'px');r.style.setProperty('--ah',(innerHeight/z).toFixed(1)+'px');}
+  else{r.style.removeProperty('--tz');}
+};
 fitFrame();addEventListener('resize',fitFrame);
 }

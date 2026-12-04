@@ -53,7 +53,19 @@ const Sound = (() => {
       const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t + 0.07); g.gain.exponentialRampToValueAtTime(0.3, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
       o.connect(g); g.connect(sfx); o.start(t + 0.07); o.stop(t + 0.25); },
     helper() { const t = ctx.currentTime; [12, 14, 16, 19, 21, 24].forEach((s, i) => pluck(hz(s) * 2, t + i * 0.085, 1.4, 0.16, sfx, 4200));
-      pluck(hz(24) * 2, t + 0.6, 2.2, 0.12, sfx, 5000); pluck(hz(31) * 2, t + 0.6, 2.2, 0.06, sfx, 5000); }
+      pluck(hz(24) * 2, t + 0.6, 2.2, 0.12, sfx, 5000); pluck(hz(31) * 2, t + 0.6, 2.2, 0.06, sfx, 5000); },
+    // disruption: a heavy drum hit, a low rumble, and a falling, uneasy phrase (komal notes, like raag Bhairavi)
+    disrupt() { const t = ctx.currentTime;
+      [0, 0.22].forEach((d, i) => {
+        const o = ctx.createOscillator(); o.type = 'sine';
+        o.frequency.setValueAtTime(i ? 95 : 120, t + d); o.frequency.exponentialRampToValueAtTime(42, t + d + 0.45);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(i ? 0.45 : 0.7, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.6);
+        o.connect(g); g.connect(sfx); g.connect(verb); o.start(t + d); o.stop(t + d + 0.65);
+        noise(t + d, 0.09, 'lowpass', 900, 200, 0.8, i ? 0.18 : 0.28, sfx);
+      });
+      noise(t + 0.05, 1.3, 'lowpass', 260, 70, 0.9, 0.22, sfx);
+      [8, 7, 3, 1].forEach((sm, i) => pluck(hz(sm), t + 0.42 + i * 0.17, 1.1, 0.2, sfx, 1500));
+      pluck(hz(0), t + 1.12, 2.2, 0.18, sfx, 1200); pluck(hz(1), t + 1.12, 2.2, 0.07, sfx, 1200); }
   };
 
   return {
