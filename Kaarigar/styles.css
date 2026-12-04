@@ -259,3 +259,30 @@ html.tablet .slot.pile .rc span{font-size:14px;padding:6px 8px}
 .wrule{width:100px;height:10px;background:radial-gradient(circle,var(--mustard) 3px,transparent 3.5px) 0 0/20px 10px repeat-x}
 .wline{font:italic 400 21px/1.4 var(--display);color:var(--muted);max-width:300px}
 @keyframes wIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* iPad: the big toran on the welcome and setup screens takes about a quarter of the screen, repeated across */
+html.tablet .toran.big{height:calc(var(--ah) * .25);background:url(assets/toran-large.svg) center top/auto 100% repeat-x}
+html.tablet .toran.big img{display:none}
+/* iPad: larger welcome text */
+html.tablet .welcome>.eyebrow{font-size:15px;letter-spacing:.18em}
+html.tablet .wlogo{font-size:128px}
+html.tablet .wrule{width:140px;height:14px;background-size:28px 14px;background-image:radial-gradient(circle,var(--mustard) 4.5px,transparent 5px)}
+html.tablet .wline{font-size:32px;max-width:480px}
+html.tablet .welcome .btn{max-width:520px}
+/* iPad: larger player-setup screen */
+html.tablet .setup{gap:12px;padding:10px 20px 12px}
+html.tablet .setup .eyebrow{font-size:14px;letter-spacing:.16em}
+html.tablet .setup .logo{font-size:88px}
+html.tablet .setup .logo+p{font-size:21px!important;margin-top:6px!important}
+html.tablet .setup .panel{padding:16px;gap:10px;border-radius:24px}
+html.tablet .setup .seg button{width:50px;height:50px;font-size:19px}
+html.tablet .setup .namefield{height:56px;border-radius:16px}
+html.tablet .setup .namefield input{font-size:21px}
+html.tablet .setup .avatar.pic{width:46px!important;height:46px!important}
+html.tablet .setup .avedit{width:21px;height:21px;line-height:21px;font-size:12px}
+html.tablet .setup .btn.wide+span{font-size:15px!important}
+
+/* coins icon */
+.coinbox{gap:0;padding:4px 12px 6px}
+.coinicon{width:40px;height:40px;filter:drop-shadow(0 2px 2px rgba(74,16,28,.2))}
+.coinnum{font:700 20px/1 var(--display);color:var(--ink);margin-top:2px}
+html.tablet .coinicon{width:48px;height:48px}
