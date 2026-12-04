@@ -124,7 +124,7 @@ const soundBtn=()=>`<button class="iconbtn" data-a="sound" aria-label="${Sound.o
 const avatar=(p,s)=>p.av!=null&&AVATARS[p.av]?`<span class="avatar pic${s<64?' sm':''}" role="img" aria-label="${esc(p.name)}, ${AVATARS[p.av].n}" style="width:${s}px;height:${s}px;--pc:${p.color};background-image:url(assets/avatars/${AVATARS[p.av].id}.webp)"></span>`:`<span class="avatar" style="width:${s}px;height:${s}px;background:${p.color};font-size:${Math.round(s*.38)}px">${esc(ini(p.name))}</span>`;
 
 function welcomeView(){
-  return `<div class="toran"><img src="assets/toran-large.svg" alt=""></div><div class="welcome">
+  return `<div class="toran big"><img src="assets/toran-large.svg" alt=""></div><div class="welcome">
   <span class="eyebrow">A game about the crafts of India</span>
   <h1 class="wlogo">kārigaṛ</h1>
   <span class="wrule" aria-hidden="true"></span>
@@ -175,7 +175,7 @@ function turnView(){
    </div>
    <section class="tray" data-drop="hand" aria-label="Your hand">
      <div class="handbox"><span class="eyebrow">Your hand · ${p.hand.length}</span><div class="hand">${hand}</div></div>
-     <div class="coinbox" aria-label="${p.coins} coins"><span class="coin big">${p.coins}</span><small>coins</small>${p.gi?`<small class="gitag">GI ×${p.gi}</small>`:''}</div>
+     <div class="coinbox" aria-label="${p.coins} coins"><img class="coinicon" src="assets/coins.webp" alt=""><b class="coinnum">${p.coins}</b><small>coins</small>${p.gi?`<small class="gitag">GI ×${p.gi}</small>`:''}</div>
      ${S.done?`<button class="btn wide" data-a="passOn">Hide my cards · pass to ${esc(S.players[S._next].name)}</button>`:''}
    </section></div>`;
 }
@@ -214,7 +214,7 @@ function modalView(){
   } else if(m.type==='reveal'){
     const c=CRAFTS[m.craft];
     const tabs=INFO.map((x,i)=>`<button type="button" class="tab" role="tab" data-a="tab" data-i="${i}" aria-selected="${m.tab===i}">${x}</button>`).join('');
-    b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg?v=3)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><span class="coin" style="background:var(--mustard);color:var(--dark)">+${c.coins}</span>coins</span>
+    b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg?v=3)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><img src="assets/coins.webp" alt="" style="width:30px;height:30px">+${c.coins} coins</span>
      <div class="info"><div class="tabs" role="tablist">${tabs}</div><p style="font-size:15px">${(CRAFTINFO[m.craft]||[])[m.tab]||''}</p></div><button class="btn wide" data-a="revealOk">Continue</button>`;
   }
   const peekable=m.type==='keep'||m.type==='pick';
