@@ -54,6 +54,12 @@ const Sound = (() => {
       o.connect(g); g.connect(sfx); o.start(t + 0.07); o.stop(t + 0.25); },
     helper() { const t = ctx.currentTime; [12, 14, 16, 19, 21, 24].forEach((s, i) => pluck(hz(s) * 2, t + i * 0.085, 1.4, 0.16, sfx, 4200));
       pluck(hz(24) * 2, t + 0.6, 2.2, 0.12, sfx, 5000); pluck(hz(31) * 2, t + 0.6, 2.2, 0.06, sfx, 5000); },
+    // craft complete: a bright, happy flourish — rising Bhupali run, a bell-like chord and a sparkle on top
+    complete() { const t = ctx.currentTime;
+      [0, 2, 4, 7, 9, 12, 14, 16].forEach((sm, i) => pluck(hz(sm + 12), t + i * 0.07, 1.2, 0.17, sfx, 4800));
+      [12, 16, 19, 24].forEach(sm => pluck(hz(sm + 12), t + 0.62, 2.8, 0.11, sfx, 5200));
+      [28, 31, 36].forEach((sm, i) => pluck(hz(sm + 12), t + 0.75 + i * 0.09, 1.6, 0.05, sfx, 7000));
+      noise(t + 0.62, 0.5, 'highpass', 6000, 9000, 0.7, 0.05, sfx); },
     // disruption: a heavy drum hit, a low rumble, and a falling, uneasy phrase (komal notes, like raag Bhairavi)
     disrupt() { const t = ctx.currentTime;
       [0, 0.22].forEach((d, i) => {

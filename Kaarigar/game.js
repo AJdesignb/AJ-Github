@@ -2,7 +2,7 @@
 {
 const LOTUS=f=>`<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 4C30 14 30 26 24 36C18 26 18 14 24 4ZM24 36C14 34 6 26 4 14C14 16 22 24 24 36ZM24 36C34 34 42 26 44 14C34 16 26 24 24 36Z" fill="${f}" stroke="#1F1B18" stroke-width="2"/></svg>`;
 const view=document.getElementById('view');
-let S={phase:'setup',count:2,names:['','','',''],avs:[0,1,2,3]};
+let S={phase:'welcome',count:2,names:['','','',''],avs:[0,1,2,3]};
 let cont=null,pickCb=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,7 +42,7 @@ function checkComplete(done){
       for(const m in need)for(let c=0;c<need[m];c++)p.hand.splice(p.hand.indexOf(m),1);
       p.crafts.splice(i,1);p.done.push(k);p.coins+=CRAFTS[k].coins;
       log(p.name+' completed '+CRAFTS[k].name+' (+'+CRAFTS[k].coins+' coins).');
-      S.modal={type:'reveal',craft:k,tab:0};cont=()=>checkComplete(done);render();return;
+      Sound.play('complete');S.modal={type:'reveal',craft:k,tab:0};cont=()=>checkComplete(done);render();return;
     }
   }
   done();
@@ -123,6 +123,14 @@ const resCard=(m,n,extra='')=>`<div class="rc ${extra}" style="--c:${MATS[m].c}"
 const soundBtn=()=>`<button class="iconbtn" data-a="sound" aria-label="${Sound.on?'Turn sound off':'Turn sound on'}" aria-pressed="${Sound.on}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Sound.on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg></button>`;
 const avatar=(p,s)=>p.av!=null&&AVATARS[p.av]?`<span class="avatar pic${s<64?' sm':''}" role="img" aria-label="${esc(p.name)}, ${AVATARS[p.av].n}" style="width:${s}px;height:${s}px;--pc:${p.color};background-image:url(assets/avatars/${AVATARS[p.av].id}.webp)"></span>`:`<span class="avatar" style="width:${s}px;height:${s}px;background:${p.color};font-size:${Math.round(s*.38)}px">${esc(ini(p.name))}</span>`;
 
+function welcomeView(){
+  return `<div class="toran"><img src="assets/toran-large.svg" alt=""></div><div class="welcome">
+  <span class="eyebrow">A game about the crafts of India</span>
+  <h1 class="wlogo">kārigaṛ</h1>
+  <span class="wrule" aria-hidden="true"></span>
+  <p class="wline">What the hands remember,<br>the world must not forget.</p>
+  <button class="btn wide" data-a="enter" style="margin-top:auto">Begin</button></div>`;
+}
 function setupView(){
   const inputs=[...Array(S.count)].map((_,i)=>`<div class="namefield"><button type="button" class="avpick" data-a="pickAv" data-i="${i}" aria-label="Choose an avatar for player ${i+1}">${avatar({av:S.avs[i],color:PCOL[i],name:S.names[i]||'Player '+(i+1)},40)}<span class="avedit" aria-hidden="true">✎</span></button><input data-name="${i}" value="${esc(S.names[i])}" placeholder="Player ${i+1}" maxlength="14" aria-label="Player ${i+1} name" autocomplete="off"></div>`).join('');
   const seg=[2,3,4].map(n=>`<button type="button" data-a="count" data-n="${n}" aria-pressed="${S.count===n}">${n}</button>`).join('');
@@ -207,7 +215,7 @@ function modalView(){
     const c=CRAFTS[m.craft];
     const tabs=INFO.map((x,i)=>`<button type="button" class="tab" role="tab" data-a="tab" data-i="${i}" aria-selected="${m.tab===i}">${x}</button>`).join('');
     b=`<span class="eyebrow">Craft complete</span><div class="medal"><div style="background-image:url(assets/crafts/${m.craft}.jpg?v=3)" role="img" aria-label="${c.name}"></div></div><h2 style="font-size:36px">${c.name}</h2><p class="muted">${esc(cur().name)} is now a kārigar of ${c.region}</p><span style="display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border-radius:999px;background:#fff;font-weight:700"><span class="coin" style="background:var(--mustard);color:var(--dark)">+${c.coins}</span>coins</span>
-     <div class="info"><div class="tabs" role="tablist">${tabs}</div><p style="font-size:15px">Research for “${INFO[m.tab].toLowerCase()}” goes here once it’s verified.</p></div><button class="btn wide" data-a="revealOk">Continue</button>`;
+     <div class="info"><div class="tabs" role="tablist">${tabs}</div><p style="font-size:15px">${(CRAFTINFO[m.craft]||[])[m.tab]||''}</p></div><button class="btn wide" data-a="revealOk">Continue</button>`;
   }
   const peekable=m.type==='keep'||m.type==='pick';
   if(peekable&&S.peek){const t=m.type==='keep'?'Keep one, discard one':(m.title||'Make your choice');
@@ -216,7 +224,7 @@ function modalView(){
   return `<div class="scrim"${m.type==='keep'?' style="background:rgba(74,16,28,.3)"':''}><div class="sheet" role="dialog" aria-modal="true">${top}${b}</div></div>`;
 }
 function render(){
-  const main=S.phase==='setup'?setupView():S.phase==='handoff'?handoffView():S.phase==='end'?endView():turnView();
+  const main=S.phase==='welcome'?welcomeView():S.phase==='setup'?setupView():S.phase==='handoff'?handoffView():S.phase==='end'?endView():turnView();
   if(!S.modal)S.peek=false;
   view.innerHTML=main+modalView();
   view.classList.toggle('peeking',!!(S.modal&&S.peek));
@@ -284,6 +292,7 @@ view.addEventListener('click',e=>{
   switch(a){
     case'count':S.count=+b.dataset.n;render();break;
     case'start':newGame();break;
+    case'enter':Sound.play('helper');S.phase='setup';render();break;
     case'sound':Sound.toggle();render();break;
     case'begin':beginTurn();break;
     case'pass':log(cur().name+' passed.');afterAction();break;
