@@ -337,3 +337,12 @@ html.tablet .face{width:108px;height:108px;margin-bottom:-46px}
 .endfaces figcaption{display:flex;flex-direction:column;align-items:center;line-height:1.15}
 .endfaces b{font-size:14px}.endfaces span{font-size:12px;color:var(--muted)}
 html.tablet .endfaces img{width:110px;height:110px}
+
+/* crafts-made tally beside coins */
+.tallies{display:flex;gap:8px;align-items:stretch}
+.madebox .coinnum small{font-size:13px;color:var(--muted)}
+.minicraft{position:relative;width:34px;height:40px;display:block}
+.minicraft i{position:absolute;width:22px;height:32px;border-radius:4px;border:1.5px solid var(--mustard);background-color:var(--ink);background-image:radial-gradient(var(--mustard) .9px,transparent 1.2px);background-size:5px 5px;box-shadow:0 2px 3px rgba(74,16,28,.25)}
+.minicraft i:first-child{left:2px;top:6px;transform:rotate(-10deg)}
+.minicraft i:last-child{left:11px;top:3px;transform:rotate(6deg)}
+html.tablet .minicraft{transform:scale(1.2)}

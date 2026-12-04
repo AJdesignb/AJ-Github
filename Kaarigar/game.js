@@ -206,7 +206,7 @@ function turnView(){
    </div>
    <section class="tray" data-drop="hand" aria-label="Your hand">
      <div class="handbox"><span class="eyebrow">Your hand · ${p.hand.length}</span><div class="hand">${hand}</div></div>
-     <div class="coinbox" aria-label="${p.coins} coins"><img class="coinicon" src="assets/coins.webp" alt=""><b class="coinnum">${p.coins}</b><small>coins</small>${p.gi?`<small class="gitag">GI ×${p.gi}</small>`:''}</div>
+     <div class="tallies"><div class="coinbox madebox" aria-label="${p.done.length} of ${target()} crafts made"><span class="minicraft" aria-hidden="true"><i></i><i></i></span><b class="coinnum">${p.done.length}<small>/${target()}</small></b><small>crafts</small></div><div class="coinbox" aria-label="${p.coins} coins"><img class="coinicon" src="assets/coins.webp" alt=""><b class="coinnum">${p.coins}</b><small>coins</small>${p.gi?`<small class="gitag">GI ×${p.gi}</small>`:''}</div></div>
      ${S.done?`<button class="btn wide" data-a="passOn">Hide my cards · pass to ${esc(S.players[S._next].name)}</button>`:''}
    </section></div>`;
 }
