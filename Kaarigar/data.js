@@ -28,3 +28,6 @@ const SPECIALS={
  gi:{name:'GI Tag',kind:'h',eff:'Keep this. It blocks the next disruption that hits you.',art:'a GI certificate',fact:'Pochampally Ikat became India’s first textile with a GI tag, in December 2004.'}};
 const PCOL=['#D98A9A','#C9932A','#9AA6DE','#A3B06A'];
 const FADE=2;
+
+/* kārigar avatars players can pick on the setup screen */
+const AVATARS=[{id:'carver',n:'Wood carver'},{id:'elder',n:'Master craftsman'},{id:'embroiderer',n:'Embroiderer'},{id:'printer',n:'Block printer'}];

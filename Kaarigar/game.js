@@ -2,7 +2,7 @@
 {
 const LOTUS=f=>`<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 4C30 14 30 26 24 36C18 26 18 14 24 4ZM24 36C14 34 6 26 4 14C14 16 22 24 24 36ZM24 36C34 34 42 26 44 14C34 16 26 24 24 36Z" fill="${f}" stroke="#1F1B18" stroke-width="2"/></svg>`;
 const view=document.getElementById('view');
-let S={phase:'setup',count:2,names:['','','','']};
+let S={phase:'setup',count:2,names:['','','',''],avs:[0,1,2,3]};
 let cont=null,pickCb=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,8 +19,8 @@ function newGame(){
   const cd=[];Object.keys(CRAFTS).forEach(k=>cd.push(k,k));shuffle(cd);
   const deck=[];Object.keys(RES_COUNTS).forEach(m=>{for(let i=0;i<RES_COUNTS[m];i++)deck.push({t:'r',m});});
   Object.keys(SPECIALS).forEach(id=>deck.push({t:'s',id}));shuffle(deck);
-  const players=names.map((nm,i)=>({name:nm,color:PCOL[i],hand:[],crafts:[cd.pop()],done:[],coins:0,gi:0,faded:[],seen:0,news:[]}));
-  S={phase:'handoff',count:S.count,names:S.names,players,cur:0,turn:0,craftDeck:cd,deck,disc:{A:[],B:[]},log:[],lastRound:false,modal:null,pool:null};
+  const players=names.map((nm,i)=>({name:nm,color:PCOL[i],av:S.avs[i],hand:[],crafts:[cd.pop()],done:[],coins:0,gi:0,faded:[],seen:0,news:[]}));
+  S={phase:'handoff',count:S.count,names:S.names,avs:S.avs,players,cur:0,turn:0,craftDeck:cd,deck,disc:{A:[],B:[]},log:[],lastRound:false,modal:null,pool:null};
   log('The game begins. Everyone secretly drew one craft card.');render();
 }
 function beginTurn(){S.phase='turn';cur().seen=S.log.length;S.news=cur().news||[];cur().news=[];checkComplete(render);}
@@ -121,10 +121,10 @@ function craftCard(k,hand,isNew){
 }
 const resCard=(m,n,extra='')=>`<div class="rc ${extra}" style="--c:${MATS[m].c}"><i style="background-image:url(assets/resources/${m}.jpg)"></i><span>${MATS[m].n}<small>Resource</small></span>${n>1?`<em>×${n}</em>`:''}</div>`;
 const soundBtn=()=>`<button class="iconbtn" data-a="sound" aria-label="${Sound.on?'Turn sound off':'Turn sound on'}" aria-pressed="${Sound.on}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${Sound.on?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M17 9l5 6M22 9l-5 6"/>'}</svg></button>`;
-const avatar=(p,s)=>`<span class="avatar" style="width:${s}px;height:${s}px;background:${p.color};font-size:${Math.round(s*.38)}px">${esc(ini(p.name))}</span>`;
+const avatar=(p,s)=>p.av!=null&&AVATARS[p.av]?`<span class="avatar pic${s<64?' sm':''}" role="img" aria-label="${esc(p.name)}, ${AVATARS[p.av].n}" style="width:${s}px;height:${s}px;--pc:${p.color};background-image:url(assets/avatars/${AVATARS[p.av].id}.webp)"></span>`:`<span class="avatar" style="width:${s}px;height:${s}px;background:${p.color};font-size:${Math.round(s*.38)}px">${esc(ini(p.name))}</span>`;
 
 function setupView(){
-  const inputs=[...Array(S.count)].map((_,i)=>`<label class="namefield"><span class="dot" style="background:${PCOL[i]}"></span><input data-name="${i}" value="${esc(S.names[i])}" placeholder="Player ${i+1}" maxlength="14" aria-label="Player ${i+1} name" autocomplete="off"></label>`).join('');
+  const inputs=[...Array(S.count)].map((_,i)=>`<div class="namefield"><button type="button" class="avpick" data-a="pickAv" data-i="${i}" aria-label="Choose an avatar for player ${i+1}">${avatar({av:S.avs[i],color:PCOL[i],name:S.names[i]||'Player '+(i+1)},40)}<span class="avedit" aria-hidden="true">✎</span></button><input data-name="${i}" value="${esc(S.names[i])}" placeholder="Player ${i+1}" maxlength="14" aria-label="Player ${i+1} name" autocomplete="off"></div>`).join('');
   const seg=[2,3,4].map(n=>`<button type="button" data-a="count" data-n="${n}" aria-pressed="${S.count===n}">${n}</button>`).join('');
   return `<div class="toran"><img src="assets/toran-large.svg" alt=""></div><div class="setup">
   <div class="top"><span class="eyebrow">A game about the crafts of India</span><span style="display:flex;gap:6px">${soundBtn()}<button class="iconbtn" data-a="rules" aria-label="How to play" style="border-radius:50%;font:600 18px var(--card)">?</button></span></div>
@@ -136,22 +136,22 @@ function handoffView(){
   const p=cur();
   return `<div class="toran"><img src="assets/toran-small.svg" alt=""></div><div class="handoff">
   <span style="font:400 26px var(--display)">kārigaṛ</span>
-  <div style="margin-top:14px;width:150px;height:150px;border-radius:50%;border:2px dashed ${p.color};display:flex;align-items:center;justify-content:center">${avatar(p,118)}</div>
+  <div class="hoav">${avatar(p,128)}</div>
   <p class="muted" style="font-size:17px;margin-top:10px">Pass the phone to</p>
   <h1 style="font:400 54px/1.05 var(--display)">${esc(p.name)}</h1>
   <p class="muted">Everyone else, look away. Your cards are secret.</p>
   <figure class="handover"><img src="assets/handover.png" alt="One hand in a pink sleeve passes the phone to another in a mustard sleeve, both wearing gold bangles"></figure>
-  <div style="margin-top:auto;width:100%;padding-top:12px"><button class="btn wide" data-a="begin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>I’m ${esc(p.name)}, show my cards</button></div></div>`;
+  <div style="width:100%;padding-top:18px"><button class="btn wide" data-a="begin"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>I’m ${esc(p.name)}, show my cards</button></div></div>`;
 }
 function turnView(){
   const p=cur(),round=Math.floor(S.turn/S.players.length)+1,idle=!S.modal&&!S.done,rv=S.done&&S.gain?S.gain:{};
   const opps=S.players.filter((_,i)=>i!==S.cur).map(o=>`<div class="opp">${avatar(o,30)}<div><b>${esc(o.name)}</b><br><span>${o.hand.length} cards · ${o.coins} coins${o.done.length?' · '+o.done.length+'✓':''}</span></div></div>`).join('');
   const canCraft=S.craftDeck.length>0&&p.crafts.length<3;
-  const pile=k=>{const a=S.disc[k],t=a[a.length-1];return `<div class="slot${S.done&&rv.pile===k?' new':''}" data-pile="${k}">${t?`<div data-drag="pile${k}">${resCard(t,1)}</div>`:'<div class="back empty"></div>'}Pile ${k} · ${a.length}</div>`;};
-  const table=`<section class="table" aria-label="Table">
+  const pile=k=>{const a=S.disc[k],t=a[a.length-1];return `<div class="slot pile${S.done&&rv.pile===k?' new':''}" data-pile="${k}">${t?`<div data-drag="pile${k}">${resCard(t,1)}</div>`:'<div class="back empty"></div>'}Pile ${k} · ${a.length}</div>`;};
+  const table=`<section class="table" aria-label="Table"><div class="tgroup decks">
    <div class="slot">${canCraft?'<div class="back craft" data-drag="craft"></div>':'<div class="back empty"></div>'}Crafts · ${S.craftDeck.length}</div>
-   <div class="slot">${S.deck.length?`<div class="back res${idle?' bob':''}" data-drag="deck"><b>${S.deck.length}</b></div>`:'<div class="back empty"></div>'}Resources</div>
-   ${pile('A')}${pile('B')}</section>`;
+   <div class="slot">${S.deck.length?`<div class="back res${idle?' bob':''}" data-drag="deck"><b>${S.deck.length}</b></div>`:'<div class="back empty"></div>'}Resources</div></div>
+   <div class="tgroup piles">${pile('A')}${pile('B')}</div></section>`;
   const crafts=p.crafts.map((k,i)=>craftCard(k,p.hand,rv.craft&&i===p.crafts.length-1)).join('')+(p.crafts.length<3?`<div class="emptycraft">Drag a craft card here to take on another craft</div>`:'');
   const g=countBy(p.hand),hand=Object.keys(MATS).filter(m=>g[m]).map(m=>resCard(m,g[m],rv.m===m?'new':'')).join('')||'<span class="muted" style="font-size:14px;align-self:center">No resources yet. Drag the resource deck here.</span>';
   const nothing=!S.deck.length&&!S.disc.A.length&&!S.disc.B.length&&!canCraft;
@@ -161,14 +161,13 @@ function turnView(){
      <button class="iconbtn" data-a="askNew" aria-label="New game"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button></div>
    <section class="opps" aria-label="Other players">${opps}</section>
    ${table}
-   ${S.done?`<p class="hint" id="hint"></p>`:`<p class="hint" id="hint">${S.news&&S.news.length?esc('While you were away: '+S.news.join(' · ')+'.'):nothing?'Nothing left to take.':'Drag a card from the table, or tap it'}</p>`}
+   ${S.done?`<p class="hint" id="hint">${esc(S.log[0]||'')}</p>`:`<p class="hint" id="hint">${S.news&&S.news.length?esc('While you were away: '+S.news.join(' · ')+'.'):nothing?'Nothing left to take.':'Drag a card from the table, or tap it'}</p>`}
    ${nothing&&!S.done?'<button class="btn ghost" data-a="pass">Pass this turn</button>':''}
    <section class="crafts" data-drop="crafts" aria-label="Your crafts"><div class="top"><span class="eyebrow">Your crafts · ${p.crafts.length} of 3</span>${p.crafts.length>1?'<span class="muted" style="font-size:12px">swipe ›</span>':''}</div><div class="crow">${crafts}</div></section>
    </div>
    <section class="tray" data-drop="hand" aria-label="Your hand">
-     <div class="top"><span class="eyebrow">Your hand · ${p.hand.length}</span><span style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:14px">${p.gi?`<span class="coin gi">${p.gi}</span>GI`:''}<span class="coin">${p.coins}</span>coins</span></div>
-     <div class="hand">${hand}</div>
-     <p class="log">${esc(S.log[0]||'')}</p>
+     <div class="handbox"><span class="eyebrow">Your hand · ${p.hand.length}</span><div class="hand">${hand}</div></div>
+     <div class="coinbox" aria-label="${p.coins} coins"><span class="coin big">${p.coins}</span><small>coins</small>${p.gi?`<small class="gitag">GI ×${p.gi}</small>`:''}</div>
      ${S.done?`<button class="btn wide" data-a="passOn">Hide my cards · pass to ${esc(S.players[S._next].name)}</button>`:''}
    </section></div>`;
 }
@@ -185,6 +184,7 @@ function endView(){
 function modalView(){
   const m=S.modal;if(!m)return'';let b='';
   if(m.type==='rules')b=`<h2>How to play</h2><ol class="rules"><li>Everyone secretly holds a craft card listing the materials it needs.</li><li>On your turn make one move: drag the resource deck to your hand (draw 2, keep 1, discard 1), drag the top of pile A or B to your hand, or drag the craft deck to your crafts (hold up to 3). Tapping works too.</li><li>Special cards hide in the resource deck and act the moment they’re drawn.</li><li>Gather every material on a craft card to complete it and earn its coins.</li><li>When the resource deck runs out, finish the round. Unfinished crafts fade and cost ${FADE} coins each. Most coins wins.</li></ol><button class="btn wide" data-a="close">Got it</button>`;
+  else if(m.type==='avatar'){const i=m.i;b=`<h2>Choose your kārigar</h2><p class="muted" style="text-align:center">${esc(S.names[i]||'Player '+(i+1))} plays as…</p><div class="avgrid">${AVATARS.map((a,v)=>{const who=S.avs.indexOf(v),mine=who===i,taken=who>-1&&who<S.count&&!mine;return `<button class="avopt${mine?' on':''}" data-a="setAv" data-v="${v}" aria-pressed="${mine}"><img src="assets/avatars/${a.id}.webp" alt=""><b>${a.n}</b>${taken?`<small>Swap with ${esc(S.names[who]||'Player '+(who+1))}</small>`:''}</button>`;}).join('')}</div><button class="btn ghost wide" data-a="close">Done</button>`;}
   else if(m.type==='confirmNew')b=`<h2>Start a new game?</h2><p class="muted" style="text-align:center">This ends the current game.</p><div style="display:flex;gap:8px;width:100%"><button class="btn ghost" style="flex:1" data-a="close">Keep playing</button><button class="btn" style="flex:1" data-a="again">New game</button></div>`;
   else if(m.type==='keep'){
     const kept=m.kept;
@@ -292,8 +292,10 @@ view.addEventListener('click',e=>{
     case'askNew':S.modal={type:'confirmNew'};render();break;
     case'peek':S.peek=true;render();break;
     case'unpeek':S.peek=false;render();break;
+    case'pickAv':S.modal={type:'avatar',i:+b.dataset.i};render();break;
+    case'setAv':{const i=S.modal.i,v=+b.dataset.v,j=S.avs.indexOf(v);if(j>-1&&j!==i)S.avs[j]=S.avs[i];S.avs[i]=v;S.modal=null;render();break;}
     case'close':S.modal=S.modal&&S.modal.prev||null;render();break;
-    case'again':S={phase:'setup',count:S.count,names:S.names};render();break;
+    case'again':S={phase:'setup',count:S.count,names:S.names,avs:S.avs};render();break;
     case'spOk':case'revealOk':{S.modal=null;const f=cont;cont=null;f?f():render();break;}
     case'tab':S.modal.tab=+b.dataset.i;render();break;
     case'kpile':{const m=S.modal;if(!m||m.type!=='keep')break;if(m.kept!=null)keepResolve(m.kept,b.dataset.p);else if(m.sel!=null)keepResolve(m.sel,b.dataset.p);break;}
@@ -309,7 +311,7 @@ const fitFrame=()=>{const r=document.documentElement,s=Math.min(1,(innerHeight-4
      while giving the layout a little more room than a phone (about 580 x 760 points). */
   const tab=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)>=700;
   r.classList.toggle('tablet',tab);
-  if(tab){const land=innerWidth>innerHeight,z=Math.max(1,Math.min(1.6,land?innerHeight/740:Math.min(innerWidth/580,innerHeight/760)));r.style.setProperty('--tz',z.toFixed(3));
+  if(tab){const land=innerWidth>innerHeight,z=Math.max(1,Math.min(1.6,land?innerHeight/740:Math.min(innerWidth/580,innerHeight/800)));r.style.setProperty('--tz',z.toFixed(3));
     /* landscape: keep the game as a centred column so the layout isn't stretched sideways */
     r.style.setProperty('--aw',(land?Math.min(innerWidth/z,640):innerWidth/z).toFixed(1)+'px');r.style.setProperty('--ah',(innerHeight/z).toFixed(1)+'px');}
   else{r.style.removeProperty('--tz');}
