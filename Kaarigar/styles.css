@@ -171,8 +171,6 @@ table.score{width:100%;border-collapse:collapse;font-size:15px}
 .pp b{margin-left:2px;padding:0 3px;border-radius:5px;background:#1F1B18;color:#F6CD32;font-size:6px;line-height:8px}
 .pp.ok{background:#1F1B18;color:#F6CD32}
 .pp.ok i{box-shadow:0 0 0 1px #F6CD32}
-/* craft deck face = printed CRAFT card back */
-.back.craft{width:47px;height:81px;border:0;border-radius:6px;background:url(assets/crafts/print/back.webp) center/100% 100% no-repeat;box-shadow:none;filter:drop-shadow(0 3px 0 #4A0E19) drop-shadow(0 4px 6px rgba(74,16,28,.25))}
 
 /* peek: slide the choice sheet down to look at your hand and crafts */
 .grabzone{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:2px 20px 0;color:var(--muted);font:500 12px var(--body);cursor:grab;touch-action:none}
@@ -196,7 +194,6 @@ html.tablet #shell{align-items:center;background:linear-gradient(rgba(226,163,17
 .tgroup{display:flex;align-items:flex-end;gap:8px}
 .tgroup.piles{gap:10px}
 .decks .back{width:46px;height:64px}
-.decks .back.craft{width:38px;height:66px}
 .decks .back.res b{font-size:12px;padding:1px 5px}
 .slot{font-size:10.5px}
 .slot.pile .rc,.slot.pile .back.empty{width:76px;height:104px}
@@ -236,3 +233,29 @@ html.tablet .toran img{visibility:hidden;height:84px}
   .handoff h1{font-size:44px!important}
   .handover img{max-height:21vh;object-fit:cover}
 }
+/* iPad: bigger draw decks, piles spaced like the decks, whole table centred so it matches the craft cards below */
+html.tablet .table{justify-content:center;gap:44px;padding:14px 20px}
+html.tablet .tgroup{gap:18px}
+html.tablet .decks .back{width:74px;height:102px;border-radius:11px}
+html.tablet .decks .back.res b{font-size:16px;padding:2px 7px}
+html.tablet .slot.pile .rc,html.tablet .slot.pile .back.empty{width:92px;height:126px}
+html.tablet .slot.pile .rc i{height:76px}
+html.tablet .slot.pile .rc span{font-size:14px}
+html.tablet .slot{font-size:12px;gap:5px}
+/* iPad: table as four evenly spaced slots, with cards sized closer to the craft cards */
+html.tablet .table{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;justify-items:center;padding:12px 10px}
+html.tablet .tgroup{display:contents}
+html.tablet .slot{font-size:12.5px;gap:5px}
+html.tablet .decks .back{width:84px;height:116px;border-radius:11px}
+html.tablet .decks .back.res b{font-size:16px;padding:2px 8px}
+html.tablet .slot.pile .rc,html.tablet .slot.pile .back.empty{width:96px;height:130px;border-radius:12px}
+html.tablet .slot.pile .rc i{height:82px}
+html.tablet .slot.pile .rc span{font-size:14px;padding:6px 8px}
+
+/* welcome screen */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:10px 22px 22px;animation:wIn 1.2s ease-out both}
+.welcome>.eyebrow{margin-top:auto}
+.wlogo{font:400 84px/0.95 var(--display);color:var(--ink)}
+.wrule{width:100px;height:10px;background:radial-gradient(circle,var(--mustard) 3px,transparent 3.5px) 0 0/20px 10px repeat-x}
+.wline{font:italic 400 21px/1.4 var(--display);color:var(--muted);max-width:300px}
+@keyframes wIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
